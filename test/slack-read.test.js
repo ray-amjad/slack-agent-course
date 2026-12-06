@@ -235,6 +235,29 @@ describe("history and threads", () => {
     assert.match(out, /1 reply\b/);
   });
 
+  it("shows the newest of a long thread and walks back to the rest", async () => {
+    const messages = Array.from({ length: 60 }, (_, i) => ({
+      ts: `1721304000.${String(i + 1).padStart(6, "0")}`,
+      user: "U04ABC",
+      text: `message ${i + 1}`,
+    }));
+    slackResponses["conversations.replies"] = { ok: true, messages };
+
+    const newest = await slackRead(["thread", "C111", "1721304000.000001"]);
+    assert.match(newest, /message 1\n/);
+    assert.match(newest, /message 60\n/);
+    assert.doesNotMatch(newest, /message 5\n/);
+    assert.match(newest, /9 older message\(s\) not shown/);
+
+    const [, before] = newest.match(/--before (\S+)/);
+    const older = await slackRead(["thread", "C111", "1721304000.000001", "--before", before]);
+    assert.match(older, /message 5\n/);
+    assert.doesNotMatch(older, /message 60\n/);
+    assert.doesNotMatch(older, /older message/);
+
+    slackResponses["conversations.replies"] = defaultResponses()["conversations.replies"];
+  });
+
   it("accepts the two-positional shorthand the task-lifecycle skill uses", async () => {
     const out = await slackRead(["C111", "1721304000.001200"]);
     assert.match(out, /# thread 1721304000\.001200 in C111/);

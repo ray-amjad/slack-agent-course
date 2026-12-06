@@ -17,7 +17,8 @@ cannot offer to.
 ```
 slack-read channels [query]        list channels (query filters name/topic/purpose)
 slack-read history <channel> [n]   last n messages in a channel (default 20, max 50)
-slack-read thread <channel> <ts>   one thread, by its parent timestamp
+slack-read thread <channel> <ts>   one thread: the first message and the newest 50
+                                   (add --before <ts> to go further back)
 slack-read search <query...>       search PUBLIC channels workspace-wide
 ```
 

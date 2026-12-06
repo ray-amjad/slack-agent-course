@@ -6,6 +6,7 @@ import {
   listConversations,
   readError,
   searchContext,
+  threadWindow,
 } from "../../lib/slack.js";
 import { verifyCapability } from "../../lib/slack-proxy.js";
 
@@ -207,17 +208,26 @@ const ACTIONS = {
     return { channel: body.channel, messages: messages.map(projectMessage) };
   },
 
-  /** One thread, in any readable channel. */
+  /**
+   * One thread, in any readable channel: the root plus the newest replies, or
+   * the ones before `before` when walking back through a long thread.
+   */
   async thread(body, capability) {
     if (!body.channel || !body.ts) throw badRequest("thread needs a channel id and a ts");
     await assertReadable(body.channel, capability);
 
-    const messages = await fetchThreadReplies({
-      channel: body.channel,
-      threadTs: body.ts,
+    const thread = await fetchThreadReplies({ channel: body.channel, threadTs: body.ts });
+    const { messages, older, nextBefore } = threadWindow(thread, {
       limit: clamp(body.limit, MAX_MESSAGES, MAX_MESSAGES),
+      before: body.before,
     });
-    return { channel: body.channel, ts: body.ts, messages: messages.map(projectMessage) };
+    return {
+      channel: body.channel,
+      ts: body.ts,
+      messages: messages.map(projectMessage),
+      older,
+      nextBefore,
+    };
   },
 
   /**
